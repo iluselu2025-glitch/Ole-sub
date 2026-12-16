@@ -172,7 +172,7 @@ public class MainActivity extends Activity {
         String phrase=m.get(0).trim();if(phrase.isEmpty())return;
         if(partial){
             previewOriginal=phrase; etText.setText(buildText(originals,phrase)); ruText.setText(buildText(translations,"Перевод…"));
-            if(activeReady())activeTranslator().translate(phrase).addOnSuccessListener(t->{if(listening&&phrase.equals(previewOriginal))ruText.setText(buildText(translations,t));});
+            if(activeReady())activeTranslator().translate(phrase).addOnSuccessListener(t->{if(listening&&phrase.equals(previewOriginal)){ruText.setText(buildText(translations,t));if(autoFollow)scrollToLatest();}});
             return;
         }
         previewOriginal="";
@@ -182,8 +182,10 @@ public class MainActivity extends Activity {
         }
     }
     private void translatePhrase(String phrase,int index){
+        String cacheKey=(reverse?"ru>":"et>")+phrase;
+        if(translationCache.containsKey(cacheKey)){translations.set(index,translationCache.get(cacheKey));updatePage();return;}
         if(!activeReady()){translations.set(index,"Загрузка языковой модели…");updatePage();return;}
-        activeTranslator().translate(phrase).addOnSuccessListener(t->{if(index<translations.size()){translations.set(index,t);updatePage();}})
+        activeTranslator().translate(phrase).addOnSuccessListener(t->{translationCache.put(cacheKey,t);if(index<translations.size()){translations.set(index,t);updatePage();}})
           .addOnFailureListener(e->{if(index<translations.size()){translations.set(index,"Перевод не получен");updatePage();}});
     }
     private String buildText(ArrayList<String> values,String preview){
@@ -268,6 +270,6 @@ public class MainActivity extends Activity {
     }
     @Override protected void onDestroy(){
         if(recognizer!=null)recognizer.destroy();if(etToRu!=null)etToRu.close();if(ruToEt!=null)ruToEt.close();
-        if(textRecognizer!=null)textRecognizer.close();super.onDestroy();
+        if(textRecognizer!=null)textRecognizer.close();scrollHandler.removeCallbacks(resumeAutoScroll);super.onDestroy();
     }
 }
