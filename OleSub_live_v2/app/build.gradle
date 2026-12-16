@@ -4,7 +4,7 @@ android {
     namespace 'ee.olesub.app'
     compileSdk 35
     defaultConfig {
-        applicationId 'ee.olesub.live'
+        applicationId 'ee.olesub.live.fixed'
         minSdk 23
         targetSdk 34
         versionCode 4
