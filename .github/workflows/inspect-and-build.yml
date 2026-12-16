@@ -14,18 +14,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inspect source archive
-        id: inspect
+      - name: Inspect Android project
         shell: bash
         run: |
           set -e
-          test -f Ole_sub_v1_source.zip
           mkdir -p extracted
           unzip -q Ole_sub_v1_source.zip -d extracted
-          echo "=== ARCHIVE FILES ==="
-          find extracted -maxdepth 5 -type f | sort | head -300
-          echo "=== GRADLE FILES ==="
-          find extracted -type f \( -name 'settings.gradle' -o -name 'settings.gradle.kts' -o -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'gradlew' -o -name 'gradle-wrapper.properties' \) | sort
-          echo "=== PROJECT README ==="
-          find extracted -maxdepth 4 -type f -iname 'README*' -print
-          echo "Archive extracted and inspected successfully."
+          PROJECT="$(find extracted -type f -name settings.gradle -o -name settings.gradle.kts | head -1 | xargs dirname)"
+          if [ -z "$PROJECT" ] || [ ! -d "$PROJECT" ]; then
+            echo "Could not locate Gradle project"
+            find extracted -type f | sort
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT"
+          echo "=== ALL PROJECT FILES ==="
+          find "$PROJECT" -type f | sort
+          echo "=== ROOT BUILD FILE ==="
+          cat "$PROJECT/build.gradle" 2>/dev/null || true
+          cat "$PROJECT/build.gradle.kts" 2>/dev/null || true
+          echo "=== APP BUILD FILE ==="
+          cat "$PROJECT/app/build.gradle" 2>/dev/null || true
+          cat "$PROJECT/app/build.gradle.kts" 2>/dev/null || true
+          echo "=== SETTINGS ==="
+          cat "$PROJECT/settings.gradle" 2>/dev/null || true
+          cat "$PROJECT/settings.gradle.kts" 2>/dev/null || true
+          echo "=== JAVA/KOTLIN SOURCE COUNTS ==="
+          find "$PROJECT" -type f \( -name '*.java' -o -name '*.kt' \) | wc -l
+          echo "Inspection completed."
