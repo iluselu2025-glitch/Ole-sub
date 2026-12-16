@@ -1,0 +1,31 @@
+name: Inspect and build Ole sub
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Ole_sub_v1_source.zip'
+      - '.github/workflows/inspect-and-build.yml'
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Inspect source archive
+        id: inspect
+        shell: bash
+        run: |
+          set -e
+          test -f Ole_sub_v1_source.zip
+          mkdir -p extracted
+          unzip -q Ole_sub_v1_source.zip -d extracted
+          echo "=== ARCHIVE FILES ==="
+          find extracted -maxdepth 5 -type f | sort | head -300
+          echo "=== GRADLE FILES ==="
+          find extracted -type f \( -name 'settings.gradle' -o -name 'settings.gradle.kts' -o -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'gradlew' -o -name 'gradle-wrapper.properties' \) | sort
+          echo "=== PROJECT README ==="
+          find extracted -maxdepth 4 -type f -iname 'README*' -print
+          echo "Archive extracted and inspected successfully."
