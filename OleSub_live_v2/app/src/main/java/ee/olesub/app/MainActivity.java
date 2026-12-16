@@ -155,7 +155,7 @@ public class MainActivity extends Activity {
         ruHeading.setText(reverse?"ЭСТОНСКИЙ ПЕРЕВОД":"РУССКИЙ ПЕРЕВОД");
     }
     private void startNewDialog(){
-        if(listening){stopListening();return;}
+        if(sessionActive){stopListening();return;}
         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},REQ_AUDIO);return;
         }
@@ -165,7 +165,7 @@ public class MainActivity extends Activity {
     }
     private void restartSessionIfActive(){if(sessionActive)startListening();}
     private void startListening(){
-        if(!SpeechRecognizer.isRecognitionAvailable(this)){status.setText("Распознавание речи недоступно.");startButton.setText("▶ НАЧАТЬ");return;}
+        if(!SpeechRecognizer.isRecognitionAvailable(this)){sessionActive=false;listening=false;status.setText("Распознавание речи недоступно.");startButton.setText("▶ НАЧАТЬ");return;}
         if(recognizer!=null)recognizer.destroy();
         recognizer=SpeechRecognizer.createSpeechRecognizer(this);
         recognizer.setRecognitionListener(new RecognitionListener(){
