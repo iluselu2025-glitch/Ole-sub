@@ -43,6 +43,8 @@ public class MainActivity extends Activity {
     private LinearLayout root, etBox, ruBox;
     private ScrollView etScroll, ruScroll;
     private final Handler scrollHandler=new Handler();
+    private final Handler speechHandler=new Handler();
+    private final Runnable retryRecognition=()->{if(sessionActive)startListening();};
     private boolean autoFollow=true;
     private final Runnable resumeAutoScroll=()->{autoFollow=true;scrollToLatest();};
     private TextView etText, ruText, status, historyButton, etHeading, ruHeading;
@@ -121,7 +123,7 @@ public class MainActivity extends Activity {
     }
     private Button iconButton(String glyph,String description,Runnable action){
         Button b=new Button(this); b.setText(glyph); b.setTextSize(21); b.setAllCaps(false); b.setPadding(0,0,0,0);
-        b.setMinWidth(0); b.setMinimumWidth(0); b.setContentDescription(description);
+        b.setMinWidth(0); b.setMinimumWidth(0); b.setContentDescription(description); b.setSoundEffectsEnabled(false);
         b.setOnClickListener(v->action.run()); return b;
     }
     private void setupTranslators(){
@@ -149,7 +151,7 @@ public class MainActivity extends Activity {
         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},REQ_AUDIO);return;
         }
-        saveCurrentDialog(); originals.clear(); translations.clear(); previewOriginal=""; page=0; currentSaved=false;
+        speechHandler.removeCallbacks(retryRecognition); saveCurrentDialog(); originals.clear(); translations.clear(); previewOriginal=""; page=0; currentSaved=false;
         currentStarted=new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date());
         updatePage(); startButton.setText("■ СТОП"); sessionActive=true; startListening();
     }
@@ -161,8 +163,8 @@ public class MainActivity extends Activity {
             public void onReadyForSpeech(Bundle p){listening=true;status.setText(reverse?"Слушаю русскую речь…":"Слушаю эстонскую речь…");}
             public void onBeginningOfSpeech(){} public void onRmsChanged(float r){} public void onBufferReceived(byte[] b){}
             public void onEndOfSpeech(){listening=false;}
-            public void onError(int e){listening=false;sessionActive=false;if(startButton!=null)startButton.setText("▶ НАЧАТЬ");status.setText("Распознавание остановилось. Нажми «НАЧАТЬ».");}
-            public void onResults(Bundle b){handleSpeech(b,false);if(sessionActive)restartListening();}
+            public void onError(int e){listening=false;if(sessionActive){status.setText("Связь с распознаванием прервалась. Продолжаю слушать…");speechHandler.removeCallbacks(retryRecognition);speechHandler.postDelayed(retryRecognition,700);}else{if(startButton!=null)startButton.setText("▶ НАЧАТЬ");status.setText("Распознавание остановлено.");}}
+            public void onResults(Bundle b){handleSpeech(b,false);if(sessionActive){speechHandler.removeCallbacks(retryRecognition);speechHandler.postDelayed(retryRecognition,250);}}
             public void onPartialResults(Bundle b){handleSpeech(b,true);} public void onEvent(int t,Bundle p){}
         });
         launchRecognizer();
@@ -174,7 +176,7 @@ public class MainActivity extends Activity {
           .putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,sourceTag())
           .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1);
     }
-    private void launchRecognizer(){try{if(recognizer!=null)recognizer.startListening(speechIntent());}catch(Exception e){status.setText("Не удалось запустить микрофон.");}}
+    private void launchRecognizer(){try{if(recognizer!=null)recognizer.startListening(speechIntent());}catch(Exception e){if(sessionActive){status.setText("Перезапускаю распознавание…");speechHandler.removeCallbacks(retryRecognition);speechHandler.postDelayed(retryRecognition,1000);}}}
     private void restartListening(){if(recognizer!=null&&!listening)try{recognizer.startListening(speechIntent());}catch(Exception ignored){}}
     private void handleSpeech(Bundle b,boolean partial){
         ArrayList<String> m=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);if(m==null||m.isEmpty())return;
@@ -204,7 +206,7 @@ public class MainActivity extends Activity {
         return s.toString();
     }
     private void stopListening(){
-        listening=false;sessionActive=false;if(recognizer!=null)recognizer.stopListening();startButton.setText("▶ НАЧАТЬ");
+        listening=false;sessionActive=false;speechHandler.removeCallbacks(retryRecognition);if(recognizer!=null)recognizer.stopListening();startButton.setText("▶ НАЧАТЬ");
         status.setText("Диалог остановлен. Он сохранится автоматически.");saveCurrentDialog();
     }
     private void changePage(int d){int max=Math.max(0,(originals.size()-1)/PAGE_SIZE);page=Math.max(0,Math.min(max,page+d));updatePage();}
@@ -293,7 +295,7 @@ if(ruScroll!=null) ruScroll.post(()->ruScroll.fullScroll(View.FOCUS_DOWN));
         else if(r==REQ_AUDIO)status.setText("Разреши доступ к микрофону.");
     }
     @Override protected void onDestroy(){
-        if(recognizer!=null)recognizer.destroy();if(etToRu!=null)etToRu.close();if(ruToEt!=null)ruToEt.close();
+        speechHandler.removeCallbacks(retryRecognition);if(recognizer!=null)recognizer.destroy();if(etToRu!=null)etToRu.close();if(ruToEt!=null)ruToEt.close();
         if(textRecognizer!=null)textRecognizer.close();scrollHandler.removeCallbacks(resumeAutoScroll);super.onDestroy();
     }
 }
