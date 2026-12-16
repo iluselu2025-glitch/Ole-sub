@@ -34,6 +34,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Date;
 import java.util.Locale;
 
@@ -51,6 +52,7 @@ public class MainActivity extends Activity {
     private boolean listening=false, sessionActive=false, reverse=false, etReady=false, ruReady=false, currentSaved=false;
     private String previewOriginal="";
     private final ArrayList<String> originals=new ArrayList<>(), translations=new ArrayList<>();
+    private final HashMap<String,String> translationCache=new HashMap<>();
     private int page=0;
     private static final int PAGE_SIZE=8;
     private SharedPreferences prefs;
