@@ -77,13 +77,12 @@ public class MainActivity extends Activity {
         if(bold)t.setTypeface(null,1); return t;
     }
     private void buildScreen(){
-        root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.WHITE);
+        root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(0xFFFFFBFF);
         root.setPadding(dp(8),dp(3),dp(8),dp(3)); root.setSoundEffectsEnabled(false); setContentView(root);
         LinearLayout header=new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=label("БАБУЛЯ 2027",17,true);
-        header.addView(title,new LinearLayout.LayoutParams(0,dp(34),1));
-        historyButton=label("История",12,false); historyButton.setSoundEffectsEnabled(false); historyButton.setPadding(dp(8),0,dp(4),0);
-        historyButton.setOnClickListener(v->showHistory()); header.addView(historyButton); root.addView(header);
+        header.setGravity(Gravity.END);
+        historyButton=label("История",12,true); historyButton.setTextColor(0xFF7651A8); historyButton.setSoundEffectsEnabled(false); historyButton.setPadding(dp(10),0,dp(4),0);
+        historyButton.setOnClickListener(v->showHistory()); header.addView(historyButton); root.addView(header,new LinearLayout.LayoutParams(-1,dp(25)));
 
         etBox=new LinearLayout(this); etBox.setOrientation(LinearLayout.VERTICAL); etBox.setPadding(dp(5),dp(4),dp(5),dp(4));
         etHeading=label("АНГЛИЙСКИЙ ОРИГИНАЛ",10,true); etBox.addView(etHeading);
@@ -106,7 +105,7 @@ public class MainActivity extends Activity {
         bar.addView(left);
         startButton=new Button(this); startButton.setText("▶ НАЧАТЬ"); startButton.setTextSize(13);
         startButton.setAllCaps(false); startButton.setPadding(dp(5),0,dp(5),0);
-        styleControl(startButton,0xFFD9F8D8,0xFF78D98A);
+        styleControl(startButton,0xFFEADCFB,0xFFB99ADF); startButton.setTextColor(0xFF56377F);
         startButton.setSoundEffectsEnabled(false); startButton.setOnClickListener(v->startNewDialog());
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(88),1); sp.setMargins(dp(5),0,dp(5),0);
         bar.addView(startButton,sp);
@@ -130,8 +129,8 @@ public class MainActivity extends Activity {
     private Button iconButton(String glyph,String description,Runnable action){
         Button b=new Button(this); b.setText(glyph); b.setTextSize(21); b.setAllCaps(false); b.setPadding(0,0,0,0);
         b.setMinWidth(0); b.setMinimumWidth(0); b.setContentDescription(description);
-        styleControl(b,0xFFF0E8FF,0xFFD0B6FF);
-        if("⇄".equals(glyph)||"▤".equals(glyph)){styleControl(b,0xFFFFE6D6,0xFFFFB98E);}
+        styleControl(b,0xFFF0E8FF,0xFFCDB5EB); b.setTextColor(0xFF67458F);
+        if("⇄".equals(glyph)||"▤".equals(glyph)){styleControl(b,0xFFF8E8F4,0xFFE2B8D7); b.setTextColor(0xFF815078);}
         b.setOnClickListener(v->action.run()); return b;
     }
     private void setupTranslators(){
