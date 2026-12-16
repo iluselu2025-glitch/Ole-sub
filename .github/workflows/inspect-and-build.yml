@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'Ole_sub_v1_source.zip'
+      - 'OleSub_live_v2/**'
       - '.github/workflows/inspect-and-build.yml'
 
 jobs:
@@ -25,26 +25,14 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android project
-        shell: bash
-        run: |
-          set -e
-          mkdir -p extracted
-          unzip -q Ole_sub_v1_source.zip -d extracted
-          PROJECT="$(find extracted -type f -name settings.gradle -o -name settings.gradle.kts | head -1 | xargs dirname)"
-          test -n "$PROJECT"
-          echo "PROJECT_DIR=$PROJECT" >> "$GITHUB_ENV"
-          echo "Android project: $PROJECT"
-          find "$PROJECT" -type f | sort
-
-      - name: Build debug APK
-        working-directory: ${{ env.PROJECT_DIR }}
+      - name: Build live subtitle app
+        working-directory: OleSub_live_v2
         run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Ole-sub-debug-apk
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          name: Ole-sub-live-debug-apk
+          path: OleSub_live_v2/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
