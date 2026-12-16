@@ -1,4 +1,4 @@
-name: Inspect and build Ole sub
+name: Build Ole sub APK
 
 on:
   workflow_dispatch:
@@ -8,36 +8,43 @@ on:
       - '.github/workflows/inspect-and-build.yml'
 
 jobs:
-  inspect:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inspect Android project
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract Android project
         shell: bash
         run: |
           set -e
           mkdir -p extracted
           unzip -q Ole_sub_v1_source.zip -d extracted
           PROJECT="$(find extracted -type f -name settings.gradle -o -name settings.gradle.kts | head -1 | xargs dirname)"
-          if [ -z "$PROJECT" ] || [ ! -d "$PROJECT" ]; then
-            echo "Could not locate Gradle project"
-            find extracted -type f | sort
-            exit 1
-          fi
-          echo "PROJECT_DIR=$PROJECT"
-          echo "=== ALL PROJECT FILES ==="
+          test -n "$PROJECT"
+          echo "PROJECT_DIR=$PROJECT" >> "$GITHUB_ENV"
+          echo "Android project: $PROJECT"
           find "$PROJECT" -type f | sort
-          echo "=== ROOT BUILD FILE ==="
-          cat "$PROJECT/build.gradle" 2>/dev/null || true
-          cat "$PROJECT/build.gradle.kts" 2>/dev/null || true
-          echo "=== APP BUILD FILE ==="
-          cat "$PROJECT/app/build.gradle" 2>/dev/null || true
-          cat "$PROJECT/app/build.gradle.kts" 2>/dev/null || true
-          echo "=== SETTINGS ==="
-          cat "$PROJECT/settings.gradle" 2>/dev/null || true
-          cat "$PROJECT/settings.gradle.kts" 2>/dev/null || true
-          echo "=== JAVA/KOTLIN SOURCE COUNTS ==="
-          find "$PROJECT" -type f \( -name '*.java' -o -name '*.kt' \) | wc -l
-          echo "Inspection completed."
+
+      - name: Build debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ole-sub-debug-apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
