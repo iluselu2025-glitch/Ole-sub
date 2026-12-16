@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -88,34 +89,39 @@ public class MainActivity extends Activity {
         etHeading=label("ЭСТОНСКИЙ ОРИГИНАЛ",10,true); etBox.addView(etHeading);
         etScroll=new ScrollView(this); etScroll.setSmoothScrollingEnabled(true); etScroll.setSoundEffectsEnabled(false); etText=label("",16,false); etText.setLineSpacing(dp(2),1f); etScroll.addView(etText);
         etBox.addView(etScroll,new LinearLayout.LayoutParams(-1,0,1)); root.addView(etBox,new LinearLayout.LayoutParams(-1,0,1));
-        View divider=new View(this); divider.setBackgroundColor(0xFFBBBBBB); root.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
         ruBox=new LinearLayout(this); ruBox.setOrientation(LinearLayout.VERTICAL); ruBox.setPadding(dp(5),dp(4),dp(5),dp(4));
         ruHeading=label("РУССКИЙ ПЕРЕВОД",10,true); ruBox.addView(ruHeading);
         ruScroll=new ScrollView(this); ruScroll.setSmoothScrollingEnabled(true); ruScroll.setSoundEffectsEnabled(false); ruText=label("",16,false); ruText.setLineSpacing(dp(2),1f); ruScroll.addView(ruText);
         ruBox.addView(ruScroll,new LinearLayout.LayoutParams(-1,0,1)); root.addView(ruBox,new LinearLayout.LayoutParams(-1,0,1));
+        View divider=new View(this); divider.setBackgroundColor(0xFFBDBDBD);
+        LinearLayout.LayoutParams dividerParams=new LinearLayout.LayoutParams(-1,dp(1));
+        dividerParams.setMargins(dp(2),dp(3),dp(2),dp(5)); root.addView(divider,dividerParams);
 
         status=label("Нажми «НАЧАТЬ», чтобы начать",10,false); status.setGravity(Gravity.CENTER);
         root.addView(status,new LinearLayout.LayoutParams(-1,dp(20)));
         LinearLayout bar=new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(0,0,0,0);
-        Button previous=arrow("‹",()->changePage(-1));
-        bar.addView(previous,new LinearLayout.LayoutParams(dp(40),dp(48)));
         LinearLayout left=new LinearLayout(this); left.setOrientation(LinearLayout.VERTICAL); left.setGravity(Gravity.CENTER);
-        left.addView(iconButton("⇄","Реверс",()->toggleReverse()),new LinearLayout.LayoutParams(dp(48),dp(44)));
-        left.addView(iconButton("▤","Распознать текст",()->chooseImage()),new LinearLayout.LayoutParams(dp(48),dp(44)));
+        left.addView(iconButton("▧","Сделать фото",()->takePhoto()),new LinearLayout.LayoutParams(dp(48),dp(44)));
+        left.addView(iconButton("▣","Загрузить фото",()->chooseGallery()),new LinearLayout.LayoutParams(dp(48),dp(44)));
         bar.addView(left);
         startButton=new Button(this); startButton.setText("▶ НАЧАТЬ"); startButton.setTextSize(13);
         startButton.setAllCaps(false); startButton.setPadding(dp(5),0,dp(5),0);
+        styleControl(startButton,0xFFD9F8D8,0xFF78D98A);
         startButton.setSoundEffectsEnabled(false); startButton.setOnClickListener(v->startNewDialog());
-        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(48),1); sp.setMargins(dp(2),0,dp(2),0);
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(88),1); sp.setMargins(dp(5),0,dp(5),0);
         bar.addView(startButton,sp);
         LinearLayout right=new LinearLayout(this); right.setOrientation(LinearLayout.VERTICAL); right.setGravity(Gravity.CENTER);
-        right.addView(iconButton("▧","Сделать фото",()->takePhoto()),new LinearLayout.LayoutParams(dp(48),dp(44)));
-        right.addView(iconButton("▣","Загрузить фото",()->chooseGallery()),new LinearLayout.LayoutParams(dp(48),dp(44)));
+        right.addView(iconButton("⇄","Реверс",()->toggleReverse()),new LinearLayout.LayoutParams(dp(48),dp(44)));
+        right.addView(iconButton("▤","Распознать текст",()->chooseImage()),new LinearLayout.LayoutParams(dp(48),dp(44)));
         bar.addView(right);
-        Button next=arrow("›",()->changePage(1)); bar.addView(next,new LinearLayout.LayoutParams(dp(40),dp(48)));
         root.addView(bar);
         installScrollControl(etScroll); installScrollControl(ruScroll);
         updatePage();
+    }
+    private void styleControl(Button b,int fill,int border){
+        GradientDrawable bg=new GradientDrawable(); bg.setColor(fill); bg.setCornerRadius(dp(13));
+        bg.setStroke(dp(2),border); b.setBackground(bg); b.setTextColor(Color.BLACK);
+        b.setElevation(0); b.setSoundEffectsEnabled(false);
     }
     private Button arrow(String glyph,Runnable action){
         Button b=new Button(this); b.setText(glyph); b.setTextSize(25); b.setAllCaps(false); b.setPadding(0,0,0,0);
@@ -123,7 +129,9 @@ public class MainActivity extends Activity {
     }
     private Button iconButton(String glyph,String description,Runnable action){
         Button b=new Button(this); b.setText(glyph); b.setTextSize(21); b.setAllCaps(false); b.setPadding(0,0,0,0);
-        b.setMinWidth(0); b.setMinimumWidth(0); b.setContentDescription(description); b.setSoundEffectsEnabled(false);
+        b.setMinWidth(0); b.setMinimumWidth(0); b.setContentDescription(description);
+        styleControl(b,0xFFF0E8FF,0xFFD0B6FF);
+        if("⇄".equals(glyph)||"▤".equals(glyph)){styleControl(b,0xFFFFE6D6,0xFFFFB98E);}
         b.setOnClickListener(v->action.run()); return b;
     }
     private void setupTranslators(){
