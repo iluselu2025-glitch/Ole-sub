@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
     private ScrollView etScroll, ruScroll;
     private final Handler scrollHandler=new Handler();
     private final Handler speechHandler=new Handler();
-    private final Runnable retryRecognition=()->{if(sessionActive)startListening();};
+    private final Runnable retryRecognition=()->restartSessionIfActive();
     private boolean autoFollow=true;
     private final Runnable resumeAutoScroll=()->{autoFollow=true;scrollToLatest();};
     private TextView etText, ruText, status, historyButton, etHeading, ruHeading;
@@ -155,6 +155,7 @@ public class MainActivity extends Activity {
         currentStarted=new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date());
         updatePage(); startButton.setText("■ СТОП"); sessionActive=true; startListening();
     }
+    private void restartSessionIfActive(){if(sessionActive)startListening();}
     private void startListening(){
         if(!SpeechRecognizer.isRecognitionAvailable(this)){status.setText("Распознавание речи недоступно.");startButton.setText("▶ НАЧАТЬ");return;}
         if(recognizer!=null)recognizer.destroy();
