@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
     private Button startButton;
     private SpeechRecognizer recognizer;
     private Translator etToRu, ruToEt;
-    private boolean listening=false, reverse=false, etReady=false, ruReady=false, currentSaved=false;
+    private boolean listening=false, sessionActive=false, reverse=false, etReady=false, ruReady=false, currentSaved=false;
     private String previewOriginal="";
     private final ArrayList<String> originals=new ArrayList<>(), translations=new ArrayList<>();
     private int page=0;
@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
         }
         saveCurrentDialog(); originals.clear(); translations.clear(); previewOriginal=""; page=0; currentSaved=false;
         currentStarted=new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date());
-        updatePage(); startButton.setText("■ СТОП"); startListening();
+        updatePage(); startButton.setText("■ СТОП"); sessionActive=true; startListening();
     }
     private void startListening(){
         if(!SpeechRecognizer.isRecognitionAvailable(this)){status.setText("Распознавание речи недоступно.");startButton.setText("▶ НАЧАТЬ");return;}
@@ -152,8 +152,8 @@ public class MainActivity extends Activity {
             public void onReadyForSpeech(Bundle p){listening=true;status.setText(reverse?"Слушаю русскую речь…":"Слушаю эстонскую речь…");}
             public void onBeginningOfSpeech(){} public void onRmsChanged(float r){} public void onBufferReceived(byte[] b){}
             public void onEndOfSpeech(){listening=false;}
-            public void onError(int e){listening=false;if(startButton!=null)startButton.setText("▶ НАЧАТЬ");status.setText("Распознавание остановилось. Нажми «НАЧАТЬ».");}
-            public void onResults(Bundle b){handleSpeech(b,false);if(listening)restartListening();}
+            public void onError(int e){listening=false;sessionActive=false;if(startButton!=null)startButton.setText("▶ НАЧАТЬ");status.setText("Распознавание остановилось. Нажми «НАЧАТЬ».");}
+            public void onResults(Bundle b){handleSpeech(b,false);if(sessionActive)restartListening();}
             public void onPartialResults(Bundle b){handleSpeech(b,true);} public void onEvent(int t,Bundle p){}
         });
         launchRecognizer();
@@ -193,7 +193,7 @@ public class MainActivity extends Activity {
         return s.toString();
     }
     private void stopListening(){
-        listening=false;if(recognizer!=null)recognizer.stopListening();startButton.setText("▶ НАЧАТЬ");
+        listening=false;sessionActive=false;if(recognizer!=null)recognizer.stopListening();startButton.setText("▶ НАЧАТЬ");
         status.setText("Диалог остановлен. Он сохранится автоматически.");saveCurrentDialog();
     }
     private void changePage(int d){int max=Math.max(0,(originals.size()-1)/PAGE_SIZE);page=Math.max(0,Math.min(max,page+d));updatePage();}
