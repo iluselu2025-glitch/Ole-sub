@@ -10,6 +10,8 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.view.MotionEvent;
 import android.provider.MediaStore;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
@@ -38,6 +40,10 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final int REQ_AUDIO=41, REQ_CAMERA=42, REQ_GALLERY=43;
     private LinearLayout root, etBox, ruBox;
+    private ScrollView etScroll, ruScroll;
+    private final Handler scrollHandler=new Handler();
+    private boolean autoFollow=true;
+    private final Runnable resumeAutoScroll=()->{autoFollow=true;scrollToLatest();};
     private TextView etText, ruText, status, historyButton, etHeading, ruHeading;
     private Button startButton;
     private SpeechRecognizer recognizer;
@@ -67,22 +73,22 @@ public class MainActivity extends Activity {
     }
     private void buildScreen(){
         root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.WHITE);
-        root.setPadding(dp(8),dp(3),dp(8),dp(3)); setContentView(root);
+        root.setPadding(dp(8),dp(3),dp(8),dp(3)); root.setSoundEffectsEnabled(false); setContentView(root);
         LinearLayout header=new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title=label("OLE SUB LIVE",17,true);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(34),1));
-        historyButton=label("История",12,false); historyButton.setPadding(dp(8),0,dp(4),0);
+        historyButton=label("История",12,false); historyButton.setSoundEffectsEnabled(false); historyButton.setPadding(dp(8),0,dp(4),0);
         historyButton.setOnClickListener(v->showHistory()); header.addView(historyButton); root.addView(header);
 
         etBox=new LinearLayout(this); etBox.setOrientation(LinearLayout.VERTICAL); etBox.setPadding(dp(5),dp(4),dp(5),dp(4));
         etHeading=label("ЭСТОНСКИЙ ОРИГИНАЛ",10,true); etBox.addView(etHeading);
-        ScrollView es=new ScrollView(this); etText=label("",16,false); etText.setLineSpacing(dp(2),1f); es.addView(etText);
-        etBox.addView(es,new LinearLayout.LayoutParams(-1,0,1)); root.addView(etBox,new LinearLayout.LayoutParams(-1,0,1));
+        etScroll=new ScrollView(this); etScroll.setSmoothScrollingEnabled(true); etScroll.setSoundEffectsEnabled(false); etText=label("",16,false); etText.setLineSpacing(dp(2),1f); etScroll.addView(etText);
+        etBox.addView(etScroll,new LinearLayout.LayoutParams(-1,0,1)); root.addView(etBox,new LinearLayout.LayoutParams(-1,0,1));
         View divider=new View(this); divider.setBackgroundColor(0xFFBBBBBB); root.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
         ruBox=new LinearLayout(this); ruBox.setOrientation(LinearLayout.VERTICAL); ruBox.setPadding(dp(5),dp(4),dp(5),dp(4));
         ruHeading=label("РУССКИЙ ПЕРЕВОД",10,true); ruBox.addView(ruHeading);
-        ScrollView rs=new ScrollView(this); ruText=label("",16,false); ruText.setLineSpacing(dp(2),1f); rs.addView(ruText);
-        ruBox.addView(rs,new LinearLayout.LayoutParams(-1,0,1)); root.addView(ruBox,new LinearLayout.LayoutParams(-1,0,1));
+        ruScroll=new ScrollView(this); ruScroll.setSmoothScrollingEnabled(true); ruScroll.setSoundEffectsEnabled(false); ruText=label("",16,false); ruText.setLineSpacing(dp(2),1f); ruScroll.addView(ruText);
+        ruBox.addView(ruScroll,new LinearLayout.LayoutParams(-1,0,1)); root.addView(ruBox,new LinearLayout.LayoutParams(-1,0,1));
 
         status=label("Нажми «НАЧАТЬ», чтобы начать",10,false); status.setGravity(Gravity.CENTER);
         root.addView(status,new LinearLayout.LayoutParams(-1,dp(20)));
@@ -95,7 +101,7 @@ public class MainActivity extends Activity {
         bar.addView(left);
         startButton=new Button(this); startButton.setText("▶ НАЧАТЬ"); startButton.setTextSize(13);
         startButton.setAllCaps(false); startButton.setPadding(dp(5),0,dp(5),0);
-        startButton.setOnClickListener(v->startNewDialog());
+        startButton.setSoundEffectsEnabled(false); startButton.setOnClickListener(v->startNewDialog());
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(48),1); sp.setMargins(dp(2),0,dp(2),0);
         bar.addView(startButton,sp);
         LinearLayout right=new LinearLayout(this); right.setOrientation(LinearLayout.VERTICAL); right.setGravity(Gravity.CENTER);
@@ -104,11 +110,12 @@ public class MainActivity extends Activity {
         bar.addView(right);
         Button next=arrow("›",()->changePage(1)); bar.addView(next,new LinearLayout.LayoutParams(dp(40),dp(48)));
         root.addView(bar);
+        installScrollControl(etScroll); installScrollControl(ruScroll);
         updatePage();
     }
     private Button arrow(String glyph,Runnable action){
         Button b=new Button(this); b.setText(glyph); b.setTextSize(25); b.setAllCaps(false); b.setPadding(0,0,0,0);
-        b.setMinWidth(0); b.setMinimumWidth(0); b.setOnClickListener(v->action.run()); return b;
+        b.setMinWidth(0); b.setMinimumWidth(0); b.setSoundEffectsEnabled(false); b.setOnClickListener(v->action.run()); return b;
     }
     private Button iconButton(String glyph,String description,Runnable action){
         Button b=new Button(this); b.setText(glyph); b.setTextSize(21); b.setAllCaps(false); b.setPadding(0,0,0,0);
@@ -199,7 +206,22 @@ public class MainActivity extends Activity {
         status.setText("Диалог остановлен. Он сохранится автоматически.");saveCurrentDialog();
     }
     private void changePage(int d){int max=Math.max(0,(originals.size()-1)/PAGE_SIZE);page=Math.max(0,Math.min(max,page+d));updatePage();}
-    private void updatePage(){etText.setText(buildText(originals,previewOriginal));ruText.setText(buildText(translations,previewOriginal.isEmpty()?"": "Перевод…"));}
+    private void updatePage(){
+etText.setText(buildText(originals,previewOriginal));
+ruText.setText(buildText(translations,previewOriginal.isEmpty()?"": "Перевод…"));
+if(autoFollow) scrollToLatest();
+}
+private void installScrollControl(ScrollView view){
+view.setOnTouchListener((v,event)->{
+if(event.getAction()==MotionEvent.ACTION_DOWN || event.getAction()==MotionEvent.ACTION_MOVE){autoFollow=false;scrollHandler.removeCallbacks(resumeAutoScroll);}
+else if(event.getAction()==MotionEvent.ACTION_UP || event.getAction()==MotionEvent.ACTION_CANCEL){scrollHandler.removeCallbacks(resumeAutoScroll);scrollHandler.postDelayed(resumeAutoScroll,5000);}
+return false;
+});
+}
+private void scrollToLatest(){
+if(etScroll!=null) etScroll.post(()->etScroll.fullScroll(View.FOCUS_DOWN));
+if(ruScroll!=null) ruScroll.post(()->ruScroll.fullScroll(View.FOCUS_DOWN));
+}
     private void saveCurrentDialog(){
         if(originals.isEmpty()||currentSaved)return;
         try{
