@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
     private void toggleReverse(){
         if(listening)stopListening();
         reverse=!reverse; updateHeadings(); originals.clear(); translations.clear(); previewOriginal=""; page=0; updatePage();
-        status.setText(reverse?"Режим: русский → эстонский":"Режим: английский → русский");
+        status.setText(reverse?"Режим: русский → английский":"Режим: английский → русский");
     }
     private void updateHeadings(){
         etHeading.setText(reverse?"РУССКИЙ ОРИГИНАЛ":"АНГЛИЙСКИЙ ОРИГИНАЛ");
