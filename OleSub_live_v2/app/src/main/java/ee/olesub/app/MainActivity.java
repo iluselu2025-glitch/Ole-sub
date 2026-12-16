@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
     private Button startButton;
     private SpeechRecognizer recognizer;
     private Translator translator;
-    private boolean listening = false, translatorReady = false;
+    private boolean listening = false, translatorReady = false, currentSaved = false;
     private final ArrayList<String> estonian = new ArrayList<>();
     private final ArrayList<String> russian = new ArrayList<>();
     private final ArrayList<String> pending = new ArrayList<>();
@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO); return;
         }
         saveCurrentDialog();
-        estonian.clear(); russian.clear(); pending.clear(); page = 0; currentStarted = new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(new Date());
+        estonian.clear(); russian.clear(); pending.clear(); page = 0; currentSaved = false; currentStarted = new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(new Date());
         updatePage(); startButton.setText("■ ОСТАНОВИТЬ");
         startListening();
     }
@@ -177,14 +177,14 @@ public class MainActivity extends Activity {
         etText.setText(e.toString()); ruText.setText(r.toString());
     }
     private void saveCurrentDialog() {
-        if(estonian.isEmpty()) return;
+        if(estonian.isEmpty() || currentSaved) return;
         try {
             JSONObject obj=new JSONObject(); obj.put("date",currentStarted.isEmpty()?new SimpleDateFormat("dd.MM.yyyy HH:mm",Locale.getDefault()).format(new Date()):currentStarted);
             JSONArray es=new JSONArray(), rs=new JSONArray(); for(String s:estonian)es.put(s); for(String s:russian)rs.put(s);
             obj.put("et",es); obj.put("ru",rs);
             JSONArray next=new JSONArray(); next.put(obj);
             for(int i=0;i<history.length();i++) next.put(history.getJSONObject(i));
-            history=next; prefs.edit().putString("dialogs",history.toString()).apply();
+            history=next; prefs.edit().putString("dialogs",history.toString()).apply(); currentSaved = true;
         } catch(Exception ignored) {}
     }
     private void loadHistory() { try { history=new JSONArray(prefs.getString("dialogs","[]")); } catch(Exception e){history=new JSONArray();} }
